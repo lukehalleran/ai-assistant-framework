@@ -87,8 +87,8 @@ def _ranked_pair():
     marker must promote the in-window item to the front; anything else must
     leave the order untouched (the function's `return ranked` fast path)."""
     now = datetime.now()
-    out_of_window = {"id": "recent", "timestamp": now - timedelta(hours=1)}
-    in_window = {"id": "retrospective", "timestamp": now - timedelta(hours=20)}
+    out_of_window = {"id": "recent", "timestamp": now - timedelta(hours=1)}  # clock-safe: the retrospective window is elapsed hours
+    in_window = {"id": "retrospective", "timestamp": now - timedelta(hours=20)}  # clock-safe: the retrospective window is elapsed hours
     return [out_of_window, in_window]
 
 

@@ -10,6 +10,32 @@ from datetime import datetime
 import numpy as np
 
 
+# --- clock ----------------------------------------------------------------------
+
+def pinned_datetime(now):
+    """A ``datetime`` class whose ``now()`` is always ``now`` (class: BC-94).
+
+    For a test whose code under test treats a calendar-day change as meaningful (a session
+    boundary, "today"): monkeypatch the result over the ``datetime`` name of EVERY module
+    whose clock that code reads, and build the fixture timestamps from the same ``now``.
+    A fixture built from the real clock means "same session" at every time of day except
+    the minutes after midnight, which is when CI went red.
+
+    ``isinstance(x, <patched name>)`` stays true for an ordinary ``datetime``: production
+    code checks it on stored timestamps, and a plain subclass would reject every one.
+    """
+    class _PinnedMeta(type):
+        def __instancecheck__(cls, obj):
+            return isinstance(obj, datetime)
+
+    class _Pinned(datetime, metaclass=_PinnedMeta):
+        @classmethod
+        def now(cls, tz=None):
+            return now if tz is None else now.astimezone(tz)
+
+    return _Pinned
+
+
 # --- embedders ----------------------------------------------------------------
 
 class ConceptBagEmbedder:

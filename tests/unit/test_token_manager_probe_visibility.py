@@ -23,6 +23,7 @@ from core.prompt.gatherer_memory import MemoryRetrievalMixin
 from core.prompt.token_manager import drop_prior_session_test_turns
 from memory.corpus_manager import CorpusManager
 from memory.thread_manager import ThreadManager
+from tests.unit.helpers_fakes import pinned_datetime
 
 BODY = "Rowan asks which resume line should say BS or BA?"
 PROBES = {
@@ -32,6 +33,26 @@ PROBES = {
 }
 FORMS = pytest.mark.parametrize("probe", list(PROBES.values()), ids=list(PROBES))
 REAL_Q = "Tamsin sent the lab schedule."
+PINNED_NOW = datetime(2026, 10, 28, 13, 7)  # the incident's real "Hey"; nowhere near midnight
+
+
+@pytest.fixture
+def now(monkeypatch):
+    """Every clock the deployed session rule reads is PINNED_NOW (class: BC-94).
+
+    The rule treats a calendar-day change as a session boundary. Built from the real clock,
+    "70-110 minutes ago" is the previous day after midnight, and twelve of these tests failed
+    for about 75 minutes there: master CI went red at 00:49 UTC on 2026-12-01.
+    """
+    import core.context_pipeline as cp
+    import core.prompt.gatherer_memory as gm
+    import core.prompt.token_manager as tm
+    import memory.corpus_manager as corpus
+
+    pinned = pinned_datetime(PINNED_NOW)
+    for module in (tm, gm, cp, corpus):  # corpus: the STM window's hours cutoff
+        monkeypatch.setattr(module, "datetime", pinned)
+    return PINNED_NOW
 
 
 def _entries(probe, now):
@@ -45,28 +66,24 @@ def _entries(probe, now):
 
 
 @FORMS
-def test_real_turn_drops_same_session_probes(probe):
-    now = datetime.now()
+def test_real_turn_drops_same_session_probes(probe, now):
     out = drop_prior_session_test_turns(_entries(probe, now), now, current_query="Hey")
     assert [e["query"] for e in out] == [REAL_Q]
 
 
 @FORMS
-def test_probe_turn_keeps_its_own_session_probes(probe):
-    now = datetime.now()
+def test_probe_turn_keeps_its_own_session_probes(probe, now):
     out = drop_prior_session_test_turns(_entries(probe, now), now, current_query=probe)
     assert len(out) == 5
 
 
 @FORMS
-def test_no_current_query_keeps_todays_behaviour(probe):
-    now = datetime.now()
+def test_no_current_query_keeps_todays_behaviour(probe, now):
     assert len(drop_prior_session_test_turns(_entries(probe, now), now)) == 5
 
 
-def _corpus(tmp_path, probe):
+def _corpus(tmp_path, probe, now):
     cm = CorpusManager(str(tmp_path / "corpus.json"))
-    now = datetime.now()
     cm.add_entry(REAL_Q, "Got it.", timestamp=now - timedelta(minutes=100),
                  thread_id="thread_real", thread_depth=2, thread_started=(now - timedelta(minutes=110)).isoformat(),
                  thread_topic="Lab Schedule")
@@ -77,8 +94,8 @@ def _corpus(tmp_path, probe):
 
 
 @FORMS
-def test_gatherer_recent_conversations_real_turn_sees_no_probe(tmp_path, probe):
-    cm = _corpus(tmp_path, probe)
+def test_gatherer_recent_conversations_real_turn_sees_no_probe(tmp_path, probe, now):
+    cm = _corpus(tmp_path, probe, now)
     g = MemoryRetrievalMixin.__new__(MemoryRetrievalMixin)
     g.memory_coordinator = SimpleNamespace(corpus_manager=cm, get_memories=AsyncMock(return_value=[]))
     g.memory_id_map = {}
@@ -101,8 +118,8 @@ class _Analyzer:
 
 
 @FORMS
-def test_stm_window_real_turn_sees_no_probe(tmp_path, probe):
-    cm = _corpus(tmp_path, probe)
+def test_stm_window_real_turn_sees_no_probe(tmp_path, probe, now):
+    cm = _corpus(tmp_path, probe, now)
     p = ContextPipeline.__new__(ContextPipeline)
     p.stm_analyzer = _Analyzer()
     p._stm_max_recent = 30
@@ -112,8 +129,8 @@ def test_stm_window_real_turn_sees_no_probe(tmp_path, probe):
 
 
 @FORMS
-def test_thread_depth_and_topic_exclude_probes(tmp_path, probe):
-    cm = _corpus(tmp_path, probe)
+def test_thread_depth_and_topic_exclude_probes(tmp_path, probe, now):
+    cm = _corpus(tmp_path, probe, now)
     tm = ThreadManager(corpus_manager=cm)
     ctx = tm.get_thread_context(current_query="Hey")
     assert ctx["thread_id"] == "thread_real" and ctx["thread_topic"] == "Lab Schedule"

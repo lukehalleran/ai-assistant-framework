@@ -80,10 +80,10 @@ class TestSessionDistressExactMatch:
         # non-heavy (yesterday's rows stale) → the floor must NOT latch
         now = datetime.now()
         recents = [
-            {"query": "Hi", "timestamp": (now - timedelta(minutes=2)).isoformat(),
+            {"query": "Hi", "timestamp": (now - timedelta(minutes=2)).isoformat(),  # clock-safe: stickiness gap is elapsed time vs a max gap, no date test
              "is_heavy_topic": False},
             {"query": "I can't stop imagining how that appointment...",
-             "timestamp": (now - timedelta(hours=18)).isoformat(),
+             "timestamp": (now - timedelta(hours=18)).isoformat(),  # clock-safe: stickiness gap is elapsed time vs a max gap, no date test
              "is_heavy_topic": False},
         ]
         assert _session_in_distress(CrisisLevel.CONVERSATIONAL, recents) is False

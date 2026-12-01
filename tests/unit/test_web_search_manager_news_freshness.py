@@ -122,7 +122,7 @@ class TestNewsResultFiltering:
         rows = [dict(r) for r in ROWS]
         for r in rows:
             if r.get("published_date") == FRESH:
-                r["published_date"] = format_datetime(real_now - timedelta(hours=5))
+                r["published_date"] = format_datetime(real_now - timedelta(hours=5))  # clock-safe: 5 h against a multi-day age cutoff: elapsed only
         rows[0]["url"] = f"https://wire.example.test/world/{real_now:%Y/%m/%d}/talks-resume-after-ceasefire"
         client.rows = rows
         result = asyncio.run(manager.multi_search("what's in the news today?", depth=WebSearchDepth.QUICK))

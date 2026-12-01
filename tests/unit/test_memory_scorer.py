@@ -287,8 +287,8 @@ def test_apply_temporal_decay_basic():
 
     # Recent memory (1 hour ago)
     memories = [create_memory_dict(
-        timestamp=now - timedelta(hours=1),
-        last_accessed=now - timedelta(minutes=5)
+        timestamp=now - timedelta(hours=1),  # clock-safe: decay and ranking read elapsed hours only
+        last_accessed=now - timedelta(minutes=5)  # clock-safe: decay and ranking read elapsed hours only
     )]
 
     result = scorer.apply_temporal_decay(memories)
@@ -305,7 +305,7 @@ def test_apply_temporal_decay_old_memory():
 
     # Recent memory
     recent_mems = [create_memory_dict(
-        timestamp=now - timedelta(hours=1),
+        timestamp=now - timedelta(hours=1),  # clock-safe: decay and ranking read elapsed hours only
         last_accessed=now
     )]
 
@@ -357,13 +357,13 @@ def test_apply_temporal_decay_importance_score():
     now = datetime.now()
 
     high_importance = create_memory_dict(
-        timestamp=now - timedelta(hours=1),
+        timestamp=now - timedelta(hours=1),  # clock-safe: decay and ranking read elapsed hours only
         last_accessed=now,
         importance=0.9
     )
 
     low_importance = create_memory_dict(
-        timestamp=now - timedelta(hours=1),
+        timestamp=now - timedelta(hours=1),  # clock-safe: decay and ranking read elapsed hours only
         last_accessed=now,
         importance=0.1
     )
@@ -384,13 +384,13 @@ def test_apply_temporal_decay_truth_score():
     now = datetime.now()
 
     high_truth = create_memory_dict(
-        timestamp=now - timedelta(hours=1),
+        timestamp=now - timedelta(hours=1),  # clock-safe: decay and ranking read elapsed hours only
         last_accessed=now,
         truth_score=1.0
     )
 
     low_truth = create_memory_dict(
-        timestamp=now - timedelta(hours=1),
+        timestamp=now - timedelta(hours=1),  # clock-safe: decay and ranking read elapsed hours only
         last_accessed=now,
         truth_score=0.0
     )
@@ -411,13 +411,13 @@ def test_apply_temporal_decay_relevance_score():
     now = datetime.now()
 
     high_rel = [create_memory_dict(
-        timestamp=now - timedelta(hours=1),
+        timestamp=now - timedelta(hours=1),  # clock-safe: decay and ranking read elapsed hours only
         last_accessed=now,
         relevance_score=0.9
     )]
 
     low_rel = [create_memory_dict(
-        timestamp=now - timedelta(hours=1),
+        timestamp=now - timedelta(hours=1),  # clock-safe: decay and ranking read elapsed hours only
         last_accessed=now,
         relevance_score=0.1
     )]
@@ -434,7 +434,7 @@ def test_apply_temporal_decay_multiple_memories():
     now = datetime.now()
 
     memories = [
-        create_memory_dict(now - timedelta(hours=1), now, relevance_score=0.8),
+        create_memory_dict(now - timedelta(hours=1), now, relevance_score=0.8),  # clock-safe: decay and ranking read elapsed hours only
         create_memory_dict(now - timedelta(days=1), now, relevance_score=0.7),
         create_memory_dict(now - timedelta(days=7), now - timedelta(days=7), relevance_score=0.6)
     ]
@@ -508,7 +508,7 @@ def test_apply_temporal_decay_returns_same_list():
     scorer = MemoryScorer()
     now = datetime.now()
 
-    memories = [create_memory_dict(now - timedelta(hours=1), now)]
+    memories = [create_memory_dict(now - timedelta(hours=1), now)]  # clock-safe: decay and ranking read elapsed hours only
 
     result = scorer.apply_temporal_decay(memories)
 
@@ -524,7 +524,7 @@ def _make_ranked_memory(age_hours, relevance=0.5, truth_score=0.5, importance=0.
     """Helper: build a minimal memory dict for rank_memories()."""
     now = datetime.now()
     return {
-        'timestamp': (now - timedelta(hours=age_hours)).isoformat(),
+        'timestamp': (now - timedelta(hours=age_hours)).isoformat(),  # clock-safe: decay and ranking read elapsed hours only
         'relevance_score': relevance,
         'importance_score': importance,
         'query': 'test query',

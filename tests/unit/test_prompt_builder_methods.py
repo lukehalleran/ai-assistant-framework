@@ -360,7 +360,7 @@ def test_last_exchange_attached_within_session(formatter):
     # wall-clock time (class: BC-94)
     now = datetime.now()
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    ts = max(now - timedelta(minutes=5), midnight)
+    ts = max(now - timedelta(minutes=5), midnight)  # clock-safe: clamped to today's midnight on this line
     prompt = formatter._assemble_prompt(
         context={"recent_conversations": [_recent_entry(ts)]},
         user_input="Hey",
@@ -396,7 +396,7 @@ def test_last_exchange_skipped_on_calendar_day_change(formatter):
     """Different calendar day counts as a session boundary even if < 2h."""
     from datetime import timedelta
     now = datetime.now()
-    ts = now - timedelta(hours=1)
+    ts = now - timedelta(hours=1)  # clock-safe: the test skips itself unless this crosses midnight
     if ts.date() == now.date():
         pytest.skip("test only meaningful when 1h ago crosses midnight")
     prompt = formatter._assemble_prompt(

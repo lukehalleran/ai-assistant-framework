@@ -1123,7 +1123,7 @@ def test_rank_memories_collection_boost(coordinator):
 def test_rank_memories_recency_decay(coordinator):
     """More recent memories score higher"""
     now = datetime.now()
-    old_time = now - timedelta(hours=48)
+    old_time = now - timedelta(hours=48)  # clock-safe: recency and continuity scoring read elapsed time only
 
     memories = [
         {'query': 'old', 'response': 'r1', 'relevance_score': 0.7, 'timestamp': old_time},
@@ -1180,8 +1180,8 @@ def test_rank_memories_importance(coordinator):
 def test_rank_memories_continuity_recent(coordinator):
     """Recent memories (within 10 minutes) get continuity boost"""
     now = datetime.now()
-    recent = now - timedelta(minutes=5)
-    old = now - timedelta(hours=1)
+    recent = now - timedelta(minutes=5)  # clock-safe: recency and continuity scoring read elapsed time only
+    old = now - timedelta(hours=1)  # clock-safe: recency and continuity scoring read elapsed time only
 
     memories = [
         {'query': 'recent', 'response': 'r1', 'relevance_score': 0.6, 'timestamp': recent},
