@@ -137,14 +137,6 @@ ALLOWLIST = (
      "Keyword-anchor entries: relevance evidence is LEXICAL match order "
      "(corpus_manager.search_keyword hits), not chronological — see "
      "CLAUDE.md Keyword-anchor retrieval."),
-    (("memory/memory_retriever.py", "MemoryRetriever._maybe_cross_encoder_rerank",
-      "to_rerank = memories[:RERANK_TOP_N]"),
-     "memories arrives sorted by scorer-assigned final_score (multi-"
-     "factor relevance) — 'Items beyond this cutoff keep their scorer-"
-     "assigned rank' per the docstring, correct as designed."),
-    (("memory/memory_retriever.py", "MemoryRetriever._maybe_cross_encoder_rerank",
-      "tail = memories[RERANK_TOP_N:]"),
-     "Same split as above — the tail keeps its scorer rank by design."),
     (("memory/memory_retriever.py", "MemoryRetriever._gate_memories",
       "return memories[:min(10, len(memories))]"),
      "Gate-error fallback mirrors get_memories' no-gate path "

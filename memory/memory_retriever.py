@@ -1746,25 +1746,21 @@ class MemoryRetriever:
         self, memories: List[Dict], query: str
     ) -> List[Dict]:
         """
-        Rerank top memories using a cross-encoder that scores query-document
+        Rerank the memories using a cross-encoder that scores query-document
         pairs.  Unlike the gate filter (which episodic memories bypass), this
         sees ALL memories and can push the correct answer above recency traps.
 
         Blends cross-encoder score with the existing final_score to avoid
         completely overriding multi-factor scoring.
+
+        Every memory handed in is scored.  The prompt budget trims this list
+        from its end, so a memory left in scorer order behind a fixed window
+        was cut however well it matched the query.
         """
         if not memories or len(memories) < 2:
             return memories
 
-        # Only rerank the top N to keep latency bounded (~15ms for 15 items).
-        # Items beyond this cutoff keep their scorer-assigned rank.
-        RERANK_TOP_N = 15
-        if len(memories) > RERANK_TOP_N:
-            to_rerank = memories[:RERANK_TOP_N]
-            tail = memories[RERANK_TOP_N:]
-        else:
-            to_rerank = memories
-            tail = []
+        to_rerank = memories
 
         # Lazy-load cross-encoder (once per process)
         if MemoryRetriever._cross_encoder is None:
@@ -1814,7 +1810,7 @@ class MemoryRetriever:
                 f"[CrossEncoderRerank] Reranked {len(to_rerank)} memories, "
                 f"top={reranked[0].get('metadata', {}).get('benchmark_id', '?')}"
             )
-            return reranked + tail
+            return reranked
 
         except Exception as e:
             logger.warning(f"[CrossEncoderRerank] Failed: {e}")

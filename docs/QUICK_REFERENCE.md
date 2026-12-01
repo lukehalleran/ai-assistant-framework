@@ -547,7 +547,7 @@ class MultiStageGateSystem:
         """
 
     # min_results [2026-08-21]: batch_gate_memories/filter_memories accept
-    # min_results — the GATE_MIN_MEMORIES=8 fail-soft floor is clamped to it
+    # min_results — the GATE_MIN_MEMORIES (default 20) fail-soft floor is clamped to it
     # (the floor can only LOWER). Threaded from gatherer_memory.
     # _get_semantic_memories(min_gated=limit — the intent max_mems budget) →
     # memory_coordinator.get_memories(min_gated=) → memory_retriever → gate.

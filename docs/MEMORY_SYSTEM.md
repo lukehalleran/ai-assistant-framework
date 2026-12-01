@@ -209,6 +209,9 @@ UnifiedPromptBuilder.build_prompt()
   ├─ 5. Scoring (MemoryScorer.rank_memories)
   │     12-step algorithm → final_score per memory
   │     Sorted descending, top K selected
+  │     Cross-encoder rerank over every selected memory
+  │     (0.60 × final_score + 0.40 × normalised cross-encoder score);
+  │     the token budget trims this list from its end
   │
   ├─ 6. Token Budget Enforcement
   │     Priority-based trimming (PRIORITY_ORDER in token_manager.py: profile > conversations > memories > wiki)
@@ -1161,7 +1164,7 @@ The render order in `core/prompt/formatter.py` (`_assemble_prompt`) is authorita
 |---------|-------------|-----|
 | Facts stated recently not found | Fact extraction disabled | Enable `FACTS_EXTRACT_EACH_TURN` |
 | Semantic search missing vocabulary | Graph expansion disabled | Enable `GRAPH_QUERY_EXPANSION_ENABLED` |
-| Gating too aggressive | Threshold too high | Lower `GATE_REL_THRESHOLD_RETRIEVAL` (default 0.60) or raise the forced minimum via env `GATE_MIN_MEMORIES` (default 8) |
+| Gating too aggressive | Threshold too high | Lower `GATE_REL_THRESHOLD_RETRIEVAL` (default 0.60) or raise the forced minimum via env `GATE_MIN_MEMORIES` (default 20) |
 | Deictic follow-ups losing context | Anchor bonus too weak | Check `DEICTIC_ANCHOR_PENALTY` and continuity weights |
 
 ### Fact Extraction Problems
@@ -1208,7 +1211,7 @@ The render order in `core/prompt/formatter.py` (`_assemble_prompt`) is authorita
 | `GATE_REL_THRESHOLD_RETRIEVAL` | 0.60 | Gate threshold in retrieval (bge) space — the LIVE memory-gate threshold; quantile-matched to 0.18 MiniLM |
 | `GATE_DEICTIC_MIN_RETRIEVAL` | 0.61 | Deictic follow-up floor in retrieval space (≈ 0.20 MiniLM) |
 | `GATE_COSINE_WEIGHT` | 0.85 | Weight of cosine vs truth in blended gate score (env var in gate_system.py, NOT app_config) |
-| `GATE_MIN_MEMORIES` | 8 | Forced minimum even if below threshold (env var read in gate_system.py as a local `MIN_GATED_MEMORIES`, NOT app_config) |
+| `GATE_MIN_MEMORIES` | 20 | Forced minimum even if below threshold, capped by the caller's memory budget and stopped at the quality floor (env var read in gate_system.py as a local `MIN_GATED_MEMORIES`, NOT app_config) |
 | `GATE_FORCED_FLOOR_MARGIN` | 0.05 | Quality floor for the forced-minimum backfill (2026-08-23): items below threshold − margin are never forced (env var in gate_system.py, NOT app_config) |
 
 ### Facts & Truth
