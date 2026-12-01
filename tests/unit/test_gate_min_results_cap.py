@@ -72,12 +72,32 @@ def _default_floor(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_forced_minimum_default_is_eight():
+async def test_env_sets_the_forced_minimum():
     q = "hey"
     ms = _make_gate(q)
     out = await ms.batch_gate_memories(q, _mems(12))
     assert len(out) == 8
     assert all(m.get("forced_minimum") for m in out)
+
+
+@pytest.mark.asyncio
+async def test_forced_minimum_default_is_twenty(monkeypatch):
+    monkeypatch.delenv("GATE_MIN_MEMORIES", raising=False)
+    q = "hey"
+    ms = _make_gate(q)
+    out = await ms.batch_gate_memories(q, _mems(30))
+    assert len(out) == 20
+    assert all(m.get("forced_minimum") for m in out)
+
+
+@pytest.mark.asyncio
+async def test_default_minimum_stops_at_the_quality_floor(monkeypatch):
+    """With no setting in the environment, candidates far below the threshold are not forced in."""
+    monkeypatch.delenv("GATE_MIN_MEMORIES", raising=False)
+    monkeypatch.delenv("GATE_FORCED_FLOOR_MARGIN", raising=False)
+    q = "hey"
+    ms = _make_gate(q)
+    assert await ms.batch_gate_memories(q, _mems(30)) == []
 
 
 @pytest.mark.asyncio

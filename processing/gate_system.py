@@ -1147,7 +1147,7 @@ class MultiStageGateSystem:
                     )
 
             # PHASE 1.3: Force minimum memories even if below threshold (fail-soft)
-            MIN_GATED_MEMORIES = int(os.getenv("GATE_MIN_MEMORIES", "8"))
+            MIN_GATED_MEMORIES = int(os.getenv("GATE_MIN_MEMORIES", "20"))
             if min_results is not None:
                 # Never force more than the caller's budget (intent max_mems).
                 MIN_GATED_MEMORIES = min(MIN_GATED_MEMORIES, max(0, int(min_results)))
