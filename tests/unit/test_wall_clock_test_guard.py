@@ -41,6 +41,15 @@ reads (``helpers_fakes.pinned_datetime``): the probe-visibility test above and
 ``test_corpus_manager_test_turns_not_recalled`` (8 tests failed at 00:00:30); 38 lines
 are marked. Still not covered: a multi-line ``timedelta(`` call under the line patterns,
 and a wall-clock value handed to a helper under a DIFFERENT parameter name.
+
+2026-12-01, same lane after merging master: PRs #120 and #122 had added two files of the
+bound-name shape after the lane was cut (``test_answer_prompt_evidence_survival``,
+``test_main_prompt_evidence_under_budget``), so the detector failed on the combined tree
+(5 lines). Both files pass at the same nine instants unchanged: their checks are "each
+record whole, marked-trimmed or absent, under its own date and role label", which holds
+whichever session a turn falls in. Six lines marked (the five, plus one the detector cannot
+see). Also not covered: a conditional expression as the right operand
+(``now - (timedelta(minutes=5) if cond else timedelta(days=2))``).
 """
 
 from __future__ import annotations

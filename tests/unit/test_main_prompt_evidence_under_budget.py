@@ -105,7 +105,7 @@ def _build_context(now: datetime):
     recent = []
     sizes = [1200, 3000, 6000, 1400, 2500, 6000, 1400, 2500, 6000, 1400, 2500, 6000]
     for i, n in enumerate(sizes):
-        ts = now - (timedelta(minutes=5 + 10 * i) if i < 3 else timedelta(days=i, hours=3))
+        ts = now - (timedelta(minutes=5 + 10 * i) if i < 3 else timedelta(days=i, hours=3))  # clock-safe: no check names a session; each record must be whole, marked-trimmed or dropped, under its own label
         rid = f"RC{i}"
         text, sents = _body(rid, n)
         recent.append({"query": f"short question {i}", "response": text,
@@ -119,7 +119,7 @@ def _build_context(now: datetime):
     sizes = [1420, 1400, 2500, 6000, 1400, 2500, 6000, 1400, 2500, 6000,
              1400, 2500, 6000, 1400, 2500, 6000, 1400, 2500, 6000, 1400]
     for i, n in enumerate(sizes):
-        ts = now - timedelta(days=40 + i, hours=1)
+        ts = now - timedelta(days=40 + i, hours=1)  # clock-safe: 40+ days old, an earlier-day record at every time of day
         rid = f"ME{i}"
         text, sents = _body(rid, n)
         if i % 2 == 0:  # hybrid-retriever shape
@@ -136,7 +136,7 @@ def _build_context(now: datetime):
     def plain(section, prefix, sizes, day0, titled=False):
         rows = []
         for i, n in enumerate(sizes):
-            ts = now - timedelta(days=day0 + i, hours=2)
+            ts = now - timedelta(days=day0 + i, hours=2)  # clock-safe: 100+ days old, an earlier-day record at every time of day
             rid = f"{prefix}{i}"
             text, sents = _body(rid, n)
             if titled:

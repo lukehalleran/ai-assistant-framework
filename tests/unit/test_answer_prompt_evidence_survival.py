@@ -101,7 +101,7 @@ def _build_context() -> Tuple[Dict[str, Any], List[Tuple[str, str, str]]]:
     expect.append(("SENT_M3U_2500", _ts_label(mem_ts[2]), "user"))
 
     # recent turns, newest first; r[0] is in the current session (last-exchange copy applies)
-    rec_ts = [now - timedelta(minutes=10), now - timedelta(minutes=20), now - timedelta(minutes=30)]
+    rec_ts = [now - timedelta(minutes=10), now - timedelta(minutes=20), now - timedelta(minutes=30)]  # clock-safe: the check is each sentence under its own date+role label, true whichever session the turn falls in
     recent = []
     r0_q = _pad("R0U", 800)
     r0_a = _pad("R0A", 800)
@@ -413,7 +413,7 @@ async def test_large_evidence_below_final_ceiling_keeps_admitted_records(capsys)
         expect.append((f"SENT_BM{i}_1850", _ts_label(ts), "assistant"))
     recent = []
     for i in range(10):
-        ts = now - timedelta(hours=2 + 3 * i)
+        ts = now - timedelta(hours=2 + 3 * i)  # clock-safe: the check is each sentence under its own date+role label, true whichever session the turn falls in
         body = _pad(f"BR{i}", 1850)
         recent.append({"query": f"short recent question {i}", "response": body,
                        "timestamp": ts.isoformat()})
@@ -486,7 +486,7 @@ def _over_ceiling_ctx():
                          "timestamp": ts.isoformat(), "metadata": {"timestamp": ts.isoformat()}})
         core.append((f"SENT_OM{i}_1850", _ts_label(ts), "assistant"))
     for i in range(10):
-        ts = now - timedelta(hours=2 + 3 * i)
+        ts = now - timedelta(hours=2 + 3 * i)  # clock-safe: the check is whole-or-absent under its own date+role label, true whichever session the turn falls in
         recent.append({"query": f"short recent question {i}", "response": _pad(f"OR{i}", 1850),
                        "timestamp": ts.isoformat()})
         core.append((f"SENT_OR{i}_1850", _ts_label(ts), "assistant"))
