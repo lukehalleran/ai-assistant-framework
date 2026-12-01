@@ -139,7 +139,7 @@ def _exit_run(env):
 def _pre_flush_turns(env, n=3):
     now = datetime.now()
     for i in range(n):
-        env.corpus.corpus.append(_turn(f"pre{i}", now - timedelta(hours=1, minutes=i)))
+        env.corpus.corpus.append(_turn(f"pre{i}", now - timedelta(hours=1, minutes=i)))  # clock-safe: compared with the flush stamp: ordering only
 
 
 def _post_flush_turns(env, n=2):

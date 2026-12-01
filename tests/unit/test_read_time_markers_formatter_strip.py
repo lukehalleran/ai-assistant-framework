@@ -146,7 +146,7 @@ class TestLastExchangeMachineryStrip:
         # so a bare now-5min went red on CI between 00:00 and 00:05.
         now = datetime.now()
         midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        recent_ts = max(now - timedelta(minutes=5), midnight).isoformat()
+        recent_ts = max(now - timedelta(minutes=5), midnight).isoformat()  # clock-safe: clamped to today's midnight on this line
         entry = {
             "query": "did you add it",
             "response": body + CALENDAR_NOTICE,

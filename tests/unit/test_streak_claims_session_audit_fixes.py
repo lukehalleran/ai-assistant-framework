@@ -33,8 +33,8 @@ class TestTimeSinceLastSessionAnchor:
     def test_new_session_measures_from_last_message_not_restart(self, tmp_path):
         tm = self._tm(tmp_path)
         now = datetime.now()
-        tm.last_query_time = now - timedelta(hours=2, minutes=21)   # 13:45
-        tm.last_session_end_time = now - timedelta(minutes=30)      # 15:37 restart
+        tm.last_query_time = now - timedelta(hours=2, minutes=21)   # 13:45  # clock-safe: TimeManager reports elapsed gaps; active-day bookkeeping is stubbed
+        tm.last_session_end_time = now - timedelta(minutes=30)      # 15:37 restart  # clock-safe: TimeManager reports elapsed gaps; active-day bookkeeping is stubbed
         tm.mark_query_time()                                         # 16:06 first message
         gap = tm.elapsed_since_last_session()
         assert gap.startswith("2 h"), gap
@@ -43,8 +43,8 @@ class TestTimeSinceLastSessionAnchor:
     def test_anchor_holds_for_the_rest_of_the_session(self, tmp_path):
         tm = self._tm(tmp_path)
         now = datetime.now()
-        tm.last_query_time = now - timedelta(hours=2, minutes=21)
-        tm.last_session_end_time = now - timedelta(minutes=30)
+        tm.last_query_time = now - timedelta(hours=2, minutes=21)  # clock-safe: TimeManager reports elapsed gaps; active-day bookkeeping is stubbed
+        tm.last_session_end_time = now - timedelta(minutes=30)  # clock-safe: TimeManager reports elapsed gaps; active-day bookkeeping is stubbed
         tm.mark_query_time()
         tm.mark_query_time()  # second message, same session
         assert tm.elapsed_since_last_session().startswith("2 h")
@@ -53,11 +53,13 @@ class TestTimeSinceLastSessionAnchor:
     def test_init_seeds_anchor_from_persisted_times(self, tmp_path):
         from utils.time_manager import TimeManager
         now = datetime.now()
-        with patch.object(TimeManager, "_load_last_session_time", return_value=now - timedelta(minutes=30)), \
-             patch.object(TimeManager, "_load_last_query_time", return_value=now - timedelta(hours=3)), \
+        session_end = now - timedelta(minutes=30)  # clock-safe: TimeManager reports elapsed gaps; active-day bookkeeping is stubbed
+        last_query = now - timedelta(hours=3)  # clock-safe: TimeManager reports elapsed gaps; active-day bookkeeping is stubbed
+        with patch.object(TimeManager, "_load_last_session_time", return_value=session_end), \
+             patch.object(TimeManager, "_load_last_query_time", return_value=last_query), \
              patch.object(TimeManager, "_load_active_days", return_value=set()):
             tm = TimeManager(time_file=str(tmp_path / "t.json"))
-        assert tm.previous_session_last_query_time == now - timedelta(hours=3)
+        assert tm.previous_session_last_query_time == now - timedelta(hours=3)  # clock-safe: TimeManager reports elapsed gaps; active-day bookkeeping is stubbed
         assert tm.elapsed_since_last_session().startswith("3 h")
 
     def test_first_session_is_still_na(self, tmp_path):

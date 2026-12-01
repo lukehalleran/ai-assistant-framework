@@ -99,10 +99,10 @@ class TestHistoryScanOrderAgnostic:
         now = datetime.now()
         newest_first = [
             {"query": "my short msg", "timestamp": now.isoformat(), "is_heavy_topic": True},
-            {"query": "older", "timestamp": (now - timedelta(minutes=5)).isoformat()},
-            {"query": "older2", "timestamp": (now - timedelta(minutes=8)).isoformat()},
-            {"query": "older3", "timestamp": (now - timedelta(minutes=12)).isoformat()},
-            {"query": "older4", "timestamp": (now - timedelta(minutes=15)).isoformat()},
+            {"query": "older", "timestamp": (now - timedelta(minutes=5)).isoformat()},  # clock-safe: stickiness gap is elapsed time vs a max gap, no date test
+            {"query": "older2", "timestamp": (now - timedelta(minutes=8)).isoformat()},  # clock-safe: stickiness gap is elapsed time vs a max gap, no date test
+            {"query": "older3", "timestamp": (now - timedelta(minutes=12)).isoformat()},  # clock-safe: stickiness gap is elapsed time vs a max gap, no date test
+            {"query": "older4", "timestamp": (now - timedelta(minutes=15)).isoformat()},  # clock-safe: stickiness gap is elapsed time vs a max gap, no date test
         ]
         # pre-fix, [-3:] examined only the oldest 3 rows and MISSED the newest
         # heavy row on a newest-first list

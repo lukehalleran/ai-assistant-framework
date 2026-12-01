@@ -31,6 +31,7 @@ from memory.hybrid_retriever import HybridRetriever
 from memory.memory_expander import MemoryExpander
 from memory.memory_retriever import MemoryRetriever
 from memory.utils import is_test_conversation_doc
+from tests.unit.helpers_fakes import pinned_datetime
 
 REAL_Q = "Rowan asked whether the quarterly budget sheet needs a second tab."
 REAL_A = "A second tab for the quarterly budget sheet would keep Rowan's notes apart."
@@ -220,41 +221,57 @@ class TestCorpusRecallChannels:
 
 # --- [RECENT CONVERSATION]: current session kept, prior session dropped --------------------
 
-def _entries(probe):
-    now = datetime.now()
+PINNED_NOW = datetime(2026, 10, 18, 15, 0)  # the incident day; nowhere near midnight
+
+
+@pytest.fixture
+def pinned_now(monkeypatch):
+    """Every clock the deployed session rule reads is PINNED_NOW (class: BC-94): a calendar-day
+    change is a session boundary, so "5 and 12 minutes ago" from the real clock was the previous
+    day, and these tests failed, in the minutes after midnight."""
+    import core.prompt.gatherer_memory as gm
+    import core.prompt.token_manager as tm
+
+    pinned = pinned_datetime(PINNED_NOW)
+    for module in (tm, gm):
+        monkeypatch.setattr(module, "datetime", pinned)
+    return PINNED_NOW
+
+
+def _entries(probe, at):
     # newest-first, like get_recent_memories
     return [
-        {"query": probe, "response": PROBE_A, "timestamp": now - timedelta(minutes=5)},      # current probe
-        {"query": REAL_Q, "response": REAL_A, "timestamp": now - timedelta(minutes=12)},     # current real
-        {"query": probe, "response": PROBE_A, "timestamp": now - timedelta(days=3)},         # prior probe
+        {"query": probe, "response": PROBE_A, "timestamp": at - timedelta(minutes=5)},      # current probe
+        {"query": REAL_Q, "response": REAL_A, "timestamp": at - timedelta(minutes=12)},     # current real
+        {"query": probe, "response": PROBE_A, "timestamp": at - timedelta(days=3)},         # prior probe
         {"query": "Tamsin sent the lab schedule.", "response": "Got it.",
-         "timestamp": now - timedelta(days=3, minutes=10)},                                   # prior real
+         "timestamp": at - timedelta(days=3, minutes=10)},                                    # prior real
     ]
 
 
 class TestRecentConversationSessions:
     @FORMS
-    def test_helper_drops_only_prior_session_probe(self, probe):
-        out = drop_prior_session_test_turns(_entries(probe))
+    def test_helper_drops_only_prior_session_probe(self, probe, pinned_now):
+        out = drop_prior_session_test_turns(_entries(probe, pinned_now))
         queries = [e["query"] for e in out]
         assert len(out) == 3
         assert queries.count(probe) == 1 and out[0]["query"] == probe  # current-session probe kept
         assert REAL_Q in queries and "Tamsin sent the lab schedule." in queries
 
-    def test_all_prior_session_keeps_real_drops_probe(self):
+    def test_all_prior_session_keeps_real_drops_probe(self, pinned_now):
         probe = PROBE_FORMS["inline"]
-        items = _entries(probe)[2:]
+        items = _entries(probe, pinned_now)[2:]
         out = drop_prior_session_test_turns(items)
         assert [e["query"] for e in out] == ["Tamsin sent the lab schedule."]
 
     @FORMS
-    def test_gatherer_recent_conversations_uses_session_rule(self, tmp_path, probe):
+    def test_gatherer_recent_conversations_uses_session_rule(self, tmp_path, probe, pinned_now):
         cm = CorpusManager(corpus_file=str(tmp_path / "corpus.json"))
-        now = datetime.now()
-        cm.add_entry("Tamsin sent the lab schedule.", "Got it.", timestamp=now - timedelta(days=3, minutes=10))
-        cm.add_entry(probe, PROBE_A, timestamp=now - timedelta(days=3))
-        cm.add_entry(REAL_Q, REAL_A, timestamp=now - timedelta(minutes=12))
-        cm.add_entry(probe, "Current probe reply.", timestamp=now - timedelta(minutes=5))
+        at = pinned_now
+        cm.add_entry("Tamsin sent the lab schedule.", "Got it.", timestamp=at - timedelta(days=3, minutes=10))
+        cm.add_entry(probe, PROBE_A, timestamp=at - timedelta(days=3))
+        cm.add_entry(REAL_Q, REAL_A, timestamp=at - timedelta(minutes=12))
+        cm.add_entry(probe, "Current probe reply.", timestamp=at - timedelta(minutes=5))
         g = MemoryRetrievalMixin.__new__(MemoryRetrievalMixin)
         g.memory_coordinator = SimpleNamespace(
             corpus_manager=cm, get_memories=AsyncMock(return_value=[]))
@@ -278,9 +295,9 @@ class TestUserStatedEvidenceSession:
         now = datetime.now()
         real = "I work at Brightwater Logistics as a data analyst."
         entries = [
-            {"query": "ok", "response": "r", "timestamp": (now - timedelta(minutes=1)).isoformat()},
+            {"query": "ok", "response": "r", "timestamp": (now - timedelta(minutes=1)).isoformat()},  # clock-safe: the asserted rows are 3 days old; a date change on the 1-minute row cannot move them
             {"query": stmt, "response": "r", "timestamp": (now - timedelta(days=3)).isoformat()},
-            {"query": real, "response": "r", "timestamp": (now - timedelta(days=3, minutes=5)).isoformat()},
+            {"query": real, "response": "r", "timestamp": (now - timedelta(days=3, minutes=5)).isoformat()},  # clock-safe: 3 days old, a prior session at any time of day
         ]
 
         class _Model:

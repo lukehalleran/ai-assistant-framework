@@ -246,7 +246,7 @@ class TestFloorBudgetBindsFloor:
         from datetime import datetime, timedelta
         now = datetime.now()
         return [{"query": "my heavy stuff", "is_heavy_topic": True,
-                 "timestamp": (now - timedelta(minutes=5)).isoformat()}]
+                 "timestamp": (now - timedelta(minutes=5)).isoformat()}]  # clock-safe: stickiness gap is elapsed time vs a max gap, no date test
 
     def _detect(self, allow_sticky_floor):
         from utils.tone_detector import detect_crisis_level
